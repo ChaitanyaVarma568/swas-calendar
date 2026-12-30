@@ -1,2 +1,2 @@
-{ "name": "SWAS Calendar", "short_name": "SWAS", "start_url": "./", "display": "standalone", "background_color": "#e9efe9", "theme_color": "#14532d",
+{ "name": "SWAS Calendar", "short_name": "SWAS", "start_url": "./", "display": "standalone", "background_color": "#f4f8f5", "theme_color": "#dff1e4",
   "icons": [ { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" }, { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" } ] }

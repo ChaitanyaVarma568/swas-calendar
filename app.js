@@ -86,6 +86,16 @@ const markedDay = (id, item) => doneOn(id, item.key) || item.best;
 let selected = todayFor(person), month = selected.slice(0, 7), lastToday = selected;
 let year = Math.min(Math.max(+selected.slice(0, 4), YEARS[0]), YEARS[YEARS.length - 1]);
 
+// Everything before tracking began counts as visited, for both people. Runs once per browser, so it can be unticked.
+const TRACKING_FROM = "2026-12-30";
+if (!store.load("history-filled", false)) {
+  const past = P.items(FIRST_MONTH + "-01", TRACKING_FROM, "Asia/Kolkata").filter((x) => x.best < TRACKING_FROM);
+  const visited = Object.fromEntries(past.map((x) => [x.key, x.best]));
+  ticks = Object.fromEntries(PEOPLE.map((p) => [p.id, { ...visited, ...ticks[p.id] }]));
+  store.save("ticks", ticks);
+  store.save("history-filled", true);
+}
+
 const cache = {};
 function itemsFor(from, to, tz) {
   const k = from + to + tz;
