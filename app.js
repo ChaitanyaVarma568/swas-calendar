@@ -1,126 +1,242 @@
-const CITIES = [
-  ["hyderabad", "Hyderabad", "Asia/Kolkata", 17.385, 78.4867], ["bengaluru", "Bengaluru", "Asia/Kolkata", 12.9716, 77.5946],
-  ["chennai", "Chennai", "Asia/Kolkata", 13.0827, 80.2707], ["mumbai", "Mumbai", "Asia/Kolkata", 19.076, 72.8777],
-  ["delhi", "Delhi", "Asia/Kolkata", 28.6139, 77.209], ["vijayawada", "Vijayawada", "Asia/Kolkata", 16.5062, 80.648],
-  ["visakhapatnam", "Visakhapatnam", "Asia/Kolkata", 17.6868, 83.2185], ["dubai", "Dubai", "Asia/Dubai", 25.2048, 55.2708],
-  ["singapore", "Singapore", "Asia/Singapore", 1.3521, 103.8198], ["sydney", "Sydney", "Australia/Sydney", -33.8688, 151.2093],
-  ["melbourne", "Melbourne", "Australia/Melbourne", -37.8136, 144.9631], ["london", "London", "Europe/London", 51.5074, -0.1278],
-  ["dublin", "Dublin", "Europe/Dublin", 53.3498, -6.2603], ["berlin", "Berlin", "Europe/Berlin", 52.52, 13.405],
-  ["newyork", "New York / New Jersey", "America/New_York", 40.7128, -74.006], ["atlanta", "Atlanta", "America/New_York", 33.749, -84.388],
-  ["toronto", "Toronto", "America/Toronto", 43.6532, -79.3832], ["chicago", "Chicago", "America/Chicago", 41.8781, -87.6298],
-  ["dallas", "Dallas", "America/Chicago", 32.7767, -96.797], ["denver", "Denver", "America/Denver", 39.7392, -104.9903],
-  ["seattle", "Seattle", "America/Los_Angeles", 47.6062, -122.3321], ["bayarea", "San Francisco Bay Area", "America/Los_Angeles", 37.7749, -122.4194],
-].map(([id, name, tz, lat, lon]) => ({ id, name, tz, lat, lon }));
+const PEOPLE = [{ id: "chaitanya", en: "Chaitanya", te: "చైతన్య" }, { id: "ajay", en: "Ajay", te: "అజయ్" }];
+const YEARS = [2027, 2028, 2029];
+const FIRST_MONTH = "2026-12", LAST_MONTH = "2029-12";
+const KINDS = ["weekly", "tithi", "nakshatra", "pournami"];
+
+const CITIES = Object.entries({
+  Hyderabad: "Asia/Kolkata", Bengaluru: "Asia/Kolkata", Chennai: "Asia/Kolkata", Mumbai: "Asia/Kolkata", Delhi: "Asia/Kolkata",
+  Vijayawada: "Asia/Kolkata", Visakhapatnam: "Asia/Kolkata", Dubai: "Asia/Dubai", Singapore: "Asia/Singapore",
+  Sydney: "Australia/Sydney", Melbourne: "Australia/Melbourne", London: "Europe/London", Dublin: "Europe/Dublin", Berlin: "Europe/Berlin",
+  "New York / New Jersey": "America/New_York", Atlanta: "America/New_York", Toronto: "America/Toronto", Chicago: "America/Chicago",
+  Dallas: "America/Chicago", Denver: "America/Denver", Seattle: "America/Los_Angeles", "San Francisco Bay Area": "America/Los_Angeles",
+}).map(([name, tz]) => ({ name, tz }));
 
 const TEXT = {
   en: {
-    title: "SWAS Calendar", city: "City", other: "తెలుగు", today: "Today", nextUp: "Next", none: "Nothing on the list today.",
-    nakshatra: "Puja nakshatra", tithi: "Temple visit tithi", pournami: "Pournami worship", pournamis: "Pournami worship, next 12 months",
-    weekday: "Temple visit weekday", prev: "Previous month", next: "Next month", allDay: "All day", past: "Earlier this month",
-    from: (a) => `From ${a}`, until: (b) => `Until ${b}`, range: (a, b) => `${a} to ${b}`, sunrise: "running at sunrise",
-    note: "Times are calculated from the positions of the Sun and Moon (Lahiri ayanamsa) and shown in the selected city's local time. A printed panchangam can differ by a few hours.",
-    shukla: "Shukla", bahula: "Bahula", 5: "Panchami", 6: "Shashti", 8: "Ashtami", 11: "Ekadashi",
+    title: "SWAS Calendar", other: "తెలుగు", person: "Person", views: "Views", year: "Year", city: "City",
+    calendar: "Calendar", progress: "Progress", prev: "Previous month", next: "Next month", today: "Today", goToday: "Go to today",
+    weekly: "Weekly darshan", tithi: "Tithi darshan", nakshatra: "Nakshatra puja", pournami: "Pournami aradhana",
+    range: (a, b) => `${a} to ${b}`, doneOn: (d) => `Done on ${d}`, otherDone: (n) => `${n} has done this`,
+    empty: "Nothing to do on this day.", notYet: "You can tick these off once the day arrives.",
+    score: (d, m, n) => `${d} done, ${m} missed, ${n} in the year`, showAll: (n) => `Show all ${n} dates`, allDone: "all done",
+    none: "None this year. It falls on 31 December 2028 and then in January 2030.",
+    saveFailed: "Your browser is blocking storage, so ticks will be lost when you close this page. Turn off private browsing to keep them.",
+    deviceNote: "Ticks are saved in this browser on this device only.",
+    timeNote: "Times are calculated from the positions of the Sun and Moon (Lahiri ayanamsa), in the selected city's local time. A printed panchangam can differ by a few hours.",
+    5: "Panchami", 6: "Shashti", 8: "Ashtami", 11: "Ekadashi", shukla: "Shukla", bahula: "Bahula",
     krittika: "Krittika", mrigashira: "Mrigashira", chitta: "Chitta", dhanishta: "Dhanishta",
     chaitra: "Chaitra Pournami: Ammavaru (Durga or Lalitha)", ashadha: "Ashadha Pournami: Guru", ashwayuja: "Ashwayuja Pournami: Durga",
     karthika: "Karthika Pournami: Subramanya", pushya: "Pushya Pournami: Subramanya",
   },
   te: {
-    title: "SWAS క్యాలెండర్", city: "నగరం", other: "English", today: "ఈ రోజు", nextUp: "తదుపరి", none: "ఈ రోజు జాబితాలో ఏమీ లేదు.",
-    nakshatra: "పూజ నక్షత్రం", tithi: "దైవ దర్శన తిథి", pournami: "పౌర్ణమి ఆరాధన", pournamis: "పౌర్ణమి ఆరాధనలు, రాబోయే 12 నెలలు",
-    weekday: "దైవ దర్శన వారం", prev: "గత నెల", next: "వచ్చే నెల", allDay: "రోజంతా", past: "ఈ నెల గడిచిన రోజులు",
-    from: (a) => `${a} నుండి`, until: (b) => `${b} వరకు`, range: (a, b) => `${a} నుండి ${b} వరకు`, sunrise: "సూర్యోదయానికి ఉంది",
-    note: "సమయాలు సూర్యచంద్రుల స్థానాల ఆధారంగా (లాహిరి అయనాంశ) లెక్కించి, ఎంచుకున్న నగర స్థానిక సమయంలో చూపబడ్డాయి. ముద్రిత పంచాంగంతో కొన్ని గంటల తేడా ఉండవచ్చు.",
-    shukla: "శుక్ల", bahula: "బహుళ", 5: "పంచమి", 6: "షష్ఠి", 8: "అష్టమి", 11: "ఏకాదశి",
+    title: "SWAS క్యాలెండర్", other: "English", person: "వ్యక్తి", views: "విభాగాలు", year: "సంవత్సరం", city: "నగరం",
+    calendar: "క్యాలెండర్", progress: "పురోగతి", prev: "గత నెల", next: "వచ్చే నెల", today: "ఈ రోజు", goToday: "ఈ రోజుకు వెళ్ళండి",
+    weekly: "వార దర్శనం", tithi: "తిథి దర్శనం", nakshatra: "నక్షత్ర పూజ", pournami: "పౌర్ణమి ఆరాధన",
+    range: (a, b) => `${a} నుండి ${b} వరకు`, doneOn: (d) => `${d} న పూర్తయింది`, otherDone: (n) => `${n} పూర్తి చేశారు`,
+    empty: "ఈ రోజు చేయవలసినవి ఏమీ లేవు.", notYet: "ఆ రోజు వచ్చాక వీటిని టిక్ చేయవచ్చు.",
+    score: (d, m, n) => `${d} పూర్తి, ${m} తప్పినవి, ఏడాదిలో ${n}`, showAll: (n) => `మొత్తం ${n} తేదీలు చూపించు`, allDone: "అన్నీ పూర్తి",
+    none: "ఈ సంవత్సరం లేదు. 31 డిసెంబర్ 2028న, ఆ తర్వాత జనవరి 2030లో వస్తుంది.",
+    saveFailed: "మీ బ్రౌజర్ స్టోరేజ్‌ను అనుమతించడం లేదు, కాబట్టి పేజీ మూసివేస్తే టిక్‌లు పోతాయి. ప్రైవేట్ బ్రౌజింగ్ ఆపివేయండి.",
+    deviceNote: "టిక్‌లు ఈ పరికరంలోని ఈ బ్రౌజర్‌లో మాత్రమే సేవ్ అవుతాయి.",
+    timeNote: "సమయాలు సూర్యచంద్రుల స్థానాల ఆధారంగా (లాహిరి అయనాంశ) లెక్కించి, ఎంచుకున్న నగర స్థానిక సమయంలో చూపబడ్డాయి. ముద్రిత పంచాంగంతో కొన్ని గంటల తేడా ఉండవచ్చు.",
+    5: "పంచమి", 6: "షష్ఠి", 8: "అష్టమి", 11: "ఏకాదశి", shukla: "శుక్ల", bahula: "బహుళ",
     krittika: "కృత్తిక", mrigashira: "మృగశిర", chitta: "చిత్త", dhanishta: "ధనిష్ఠ",
-    chaitra: "చైత్ర పౌర్ణమి: అమ్మవారు (దుర్గ లేదా లలిత) ఆరాధన", ashadha: "ఆషాఢ పౌర్ణమి: గురు ఆరాధన", ashwayuja: "ఆశ్వయుజ పౌర్ణమి: దుర్గ ఆరాధన",
-    karthika: "కార్తీక పౌర్ణమి: సుబ్రహ్మణ్య ఆరాధన", pushya: "పుష్య పౌర్ణమి: సుబ్రహ్మణ్య ఆరాధన",
+    chaitra: "చైత్ర పౌర్ణమి: అమ్మవారు (దుర్గ లేదా లలిత)", ashadha: "ఆషాఢ పౌర్ణమి: గురువు", ashwayuja: "ఆశ్వయుజ పౌర్ణమి: దుర్గ",
+    karthika: "కార్తీక పౌర్ణమి: సుబ్రహ్మణ్య", pushya: "పుష్య పౌర్ణమి: సుబ్రహ్మణ్య",
+  },
+};
+
+// Temple tower, crescent, star, full moon.
+const SHAPES = {
+  weekly: "M10 1l2 3h-1v2h3l1 4h1l2 8H2l2-8h1l1-4h3V4H8z",
+  tithi: "M13 1a9 9 0 1 0 6 13A8 8 0 0 1 13 1z",
+  nakshatra: "M10 0l3 7 7 .6-5.400 4.800L16.200 20 10 16l-6.200 4 1.600-7.600L0 7.600 7 7z",
+  pournami: "M10 1a9 9 0 1 0 0 18 9 9 0 0 0 0-18z",
+};
+const icon = (kind, cls = "") => `<svg class="icon ${cls}" viewBox="0 0 20 20" aria-hidden="true"><path d="${SHAPES[kind]}"/></svg>`;
+const PEN = `<svg class="pen" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13c2 2 3 4 4.500 6C11 13 15 7 21 3"/></svg>`;
+
+// All saved data goes through here, so a shared database can replace it later.
+const store = {
+  ok: true,
+  load(name, fallback) {
+    try { return JSON.parse(localStorage.getItem("swas-" + name)) || fallback; } catch { return fallback; }
+  },
+  save(name, value) {
+    try { localStorage.setItem("swas-" + name, JSON.stringify(value)); this.ok = true; } catch { this.ok = false; }
   },
 };
 
 const P = window.Panchang, $ = (id) => document.getElementById(id);
-const store = { get: (k) => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch {} } };
-const findCity = (id) => CITIES.find((c) => c.id === id);
-let city = findCity(new URLSearchParams(location.search).get("city")) || findCity(store.get("city")) || CITIES[0];
-let lang = store.get("lang") === "te" ? "te" : "en";
-let month = P.dayKey(new Date(), city.tz).slice(0, 7);
+const asked = new URLSearchParams(location.search).get("person");
+let person = PEOPLE.some((p) => p.id === asked) ? asked : store.load("person", PEOPLE[0].id);
+let cities = store.load("cities", {});
+let ticks = store.load("ticks", {}); // { person: { itemKey: "YYYY-MM-DD" it was done } }
+let lang = store.load("lang", "en");
+let view = "calendar";
 
-const locale = () => (lang === "te" ? "te-IN" : "en-IN");
-const time = (d) => new Intl.DateTimeFormat("en-IN", { timeZone: city.tz, hour: "numeric", minute: "2-digit", hour12: true }).format(d);
-const date = (key, opts) => new Intl.DateTimeFormat(locale(), { timeZone: "UTC", ...opts }).format(new Date(key + "T00:00Z"));
-const longDate = (key) => date(key, { weekday: "long", day: "numeric", month: "long" });
+const tzOf = (id) => (CITIES.find((c) => c.name === cities[id]) || CITIES[0]).tz;
+const todayFor = (id) => P.dayKey(new Date(), tzOf(id));
+const doneOn = (id, key) => (ticks[id] || {})[key];
+let selected = todayFor(person), month = selected.slice(0, 7), lastToday = selected;
+let year = Math.min(Math.max(+selected.slice(0, 4), YEARS[0]), YEARS[YEARS.length - 1]);
 
-function eventHtml(x) {
-  const t = TEXT[lang], e = x.event;
-  const name = e.kind === "tithi" ? `${t[e.paksha]} ${t[e.id]}` : t[e.id];
-  const when = x.startsToday && x.endsToday ? t.range(time(e.start), time(e.end))
-    : x.startsToday ? t.from(time(e.start)) : x.endsToday ? t.until(time(e.end)) : t.allDay;
-  const label = e.kind === "pournami" ? "" : `${t[e.kind]} · `;
-  return `<div class="ev ${e.kind}"><b>${name}</b><small>${label}${when}${x.atSunrise ? " · " + t.sunrise : ""}</small></div>`;
+const cache = {};
+function itemsFor(from, to, tz) {
+  const k = from + to + tz;
+  return cache[k] || (cache[k] = P.items(from, to, tz));
 }
-const weekdayHtml = (key) => P.TEMPLE_WEEKDAYS.includes(P.weekday(key)) ? `<span class="soft">${TEXT[lang].weekday}</span>` : "";
+const formats = {};
+function format(locale, opts, d) {
+  const k = locale + JSON.stringify(opts);
+  return (formats[k] || (formats[k] = new Intl.DateTimeFormat(locale, opts))).format(d);
+}
+const date = (key, opts) => format(lang === "te" ? "te-IN" : "en-IN", { timeZone: "UTC", ...opts }, new Date(key + "T00:00Z"));
+const longDate = (key) => date(key, { weekday: "long", day: "numeric", month: "long" });
+const shortDate = (key) => date(key, { weekday: "short", day: "numeric", month: "short" });
+const time = (d) => format("en-IN", { timeZone: tzOf(person), hour: "numeric", minute: "2-digit", hour12: true }, d);
+const personName = (id) => PEOPLE.find((p) => p.id === id)[lang];
+
+function when(item, withDate) {
+  const t = TEXT[lang];
+  if (!item.start) return withDate ? shortDate(item.first) : "";
+  if (item.first !== item.last) return t.range(`${shortDate(item.first)}, ${time(item.start)}`, `${shortDate(item.last)}, ${time(item.end)}`);
+  return (withDate ? shortDate(item.first) + ", " : "") + t.range(time(item.start), time(item.end));
+}
+function itemName(item) {
+  const t = TEXT[lang];
+  if (item.kind === "weekly") return date(item.first, { weekday: "long" });
+  return item.kind === "tithi" ? `${t[item.paksha]} ${t[item.id]}` : t[item.id];
+}
+
+// One tickable row. `day` is the date to record if it is ticked now.
+function taskHtml(item, day, inYear) {
+  const t = TEXT[lang], done = doneOn(person, item.key), today = todayFor(person);
+  const others = PEOPLE.filter((p) => p.id !== person && doneOn(p.id, item.key)).map((p) => t.otherDone(personName(p.id)));
+  const lines = [inYear ? "" : t[item.kind], when(item, inYear), ...others].filter(Boolean).map((x) => `<span>${x}</span>`).join("");
+  return `<li><button type="button" class="task" data-key="${item.key}" data-day="${day}" aria-pressed="${!!done}"${day > today && !done ? " disabled" : ""}>
+    <span class="box">${PEN}</span>
+    <span class="what"><b>${icon(item.kind)}${itemName(item)}</b>${lines}${done ? `<span class="state">${t.doneOn(shortDate(done))}</span>` : ""}</span></button></li>`;
+}
+
+function renderCalendar() {
+  const t = TEXT[lang], today = todayFor(person);
+  const first = month + "-01", last = P.addDays(P.addDays(first, 31).slice(0, 7) + "-01", -1);
+  const items = itemsFor(first, last, tzOf(person));
+  const on = (day) => items.filter((x) => x.first <= day && x.last >= day).sort((a, b) => KINDS.indexOf(a.kind) - KINDS.indexOf(b.kind));
+
+  $("month").textContent = date(first, { month: "long", year: "numeric" });
+  $("prev").disabled = month <= FIRST_MONTH;
+  $("next").disabled = month >= LAST_MONTH;
+  let grid = "";
+  for (let i = 0; i < 7; i++) grid += `<div class="wd${i ? "" : " sun"}">${date(P.addDays("2023-01-01", i), { weekday: "short" })}</div>`;
+  for (let k = first; k <= last; k = P.addDays(k, 1)) {
+    const list = on(k), allDone = list.length && list.every((x) => doneOn(person, x.key));
+    const cls = ["cell", P.weekday(k) ? "" : "sun", k === today ? "today" : ""].join(" ");
+    const label = [longDate(k), k === today ? t.today : "", ...list.map((x) => `${t[x.kind]}: ${itemName(x)}`), allDone ? t.allDone : ""].filter(Boolean).join(", ");
+    grid += `<button type="button" class="${cls}" data-day="${k}" aria-pressed="${k === selected}" aria-label="${label}"${k === first ? ` style="grid-column-start:${P.weekday(k) + 1}"` : ""}>
+      <b>${+k.slice(8)}</b><span class="marks">${list.map((x) => icon(x.kind, doneOn(person, x.key) ? "done" : "")).join("")}</span>${allDone ? PEN : ""}</button>`;
+  }
+  $("grid").innerHTML = grid;
+  $("legend").innerHTML = KINDS.map((k) => `<li>${icon(k)}${t[k]}</li>`).join("");
+
+  const list = on(selected);
+  $("day").innerHTML = `<h2>${selected === today ? t.today + ", " : ""}${longDate(selected)}</h2>` +
+    (list.length ? `<ul class="tasks">${list.map((x) => taskHtml(x, selected)).join("")}</ul>` : `<p class="empty">${t.empty}</p>`) +
+    (list.length && selected > today ? `<p class="empty">${t.notYet}</p>` : "") +
+    (selected !== today ? `<button type="button" class="link" id="go-today">${t.goToday}</button>` : "");
+}
+
+function renderProgress() {
+  const t = TEXT[lang], open = [...document.querySelectorAll("#categories details[open]")].map((d) => d.dataset.kind);
+  $("years").innerHTML = YEARS.map((y) => `<button type="button" data-year="${y}" aria-pressed="${y === year}">${y}</button>`).join("");
+  const yearItems = (id) => itemsFor(`${year}-01-01`, `${year}-12-31`, tzOf(id));
+  $("categories").innerHTML = KINDS.map((kind) => {
+    const mine = yearItems(person).filter((x) => x.kind === kind);
+    const scores = PEOPLE.map((p) => {
+      const list = yearItems(p.id).filter((x) => x.kind === kind), today = todayFor(p.id);
+      const done = list.filter((x) => doneOn(p.id, x.key)).length;
+      const missed = list.filter((x) => x.last < today && !doneOn(p.id, x.key)).length;
+      return `<div class="score"><b>${p[lang]}</b><progress max="${list.length}" value="${done}" aria-label="${p[lang]}, ${t[kind]}"></progress><span>${t.score(done, missed, list.length)}</span></div>`;
+    }).join("");
+    const noPushya = kind === "pournami" && !mine.some((x) => x.id === "pushya") ? `<p class="empty">${t.pushya}. ${t.none}</p>` : "";
+    return `<section class="category"><h3>${icon(kind)}${t[kind]}</h3>${scores}
+      <details data-kind="${kind}"${open.includes(kind) ? " open" : ""}><summary>${t.showAll(mine.length)}</summary><ul class="tasks"></ul>${noPushya}</details></section>`;
+  }).join("");
+  const fill = (d) => {
+    const today = todayFor(person);
+    if (d.open) d.querySelector("ul").innerHTML = yearItems(person).filter((x) => x.kind === d.dataset.kind)
+      .map((x) => taskHtml(x, x.first > today ? x.first : x.last < today ? x.last : today, true)).join("");
+  };
+  document.querySelectorAll("#categories details").forEach((d) => { fill(d); d.ontoggle = () => { if (!d.querySelector("li")) fill(d); }; });
+}
 
 function render() {
-  const t = TEXT[lang], today = P.dayKey(new Date(), city.tz);
+  const t = TEXT[lang];
   document.documentElement.lang = lang;
   document.title = t.title;
   document.querySelectorAll("[data-t]").forEach((el) => (el.textContent = t[el.dataset.t]));
+  document.querySelectorAll("[data-label]").forEach((el) => el.setAttribute("aria-label", t[el.dataset.label]));
   $("lang").textContent = t.other;
   $("lang").lang = lang === "te" ? "en" : "te";
   $("prev").setAttribute("aria-label", t.prev);
   $("next").setAttribute("aria-label", t.next);
-
-  const soon = P.days(today, P.addDays(today, 14), city);
-  const nextKey = Object.keys(soon).sort().find((k) => k > today);
-  $("today").innerHTML = `<h2>${t.today}: ${longDate(today)}</h2>${weekdayHtml(today)}` +
-    (soon[today] ? soon[today].map(eventHtml).join("") : `<p>${t.none}</p>`) +
-    (nextKey ? `<h2 style="margin-top:14px">${t.nextUp}: ${longDate(nextKey)}</h2>${soon[nextKey].map(eventHtml).join("")}` : "");
-
-  const first = month + "-01", last = P.addDays(P.addDays(first, 31).slice(0, 7) + "-01", -1);
-  const days = P.days(first, last, city);
-  $("month").textContent = date(first, { month: "long", year: "numeric" });
-  let grid = "";
-  for (let i = 0; i < 7; i++) grid += `<div class="wd">${date(P.addDays("2023-01-01", i), { weekday: "short" })}</div>`;
-  for (let i = 0; i < P.weekday(first); i++) grid += "<div></div>";
-  let list = "", past = "";
-  for (let k = first; k <= last; k = P.addDays(k, 1)) {
-    const now = k === today ? " now" : "", n = +k.slice(8);
-    if (!days[k]) { grid += `<span class="d${now}">${n}</span>`; continue; }
-    const kinds = [...new Set(days[k].map((x) => x.event.kind))];
-    grid += `<a class="d${now}" href="#d${k}" aria-label="${longDate(k)}">${n}<span class="dots">${kinds.map((c) => `<i class="${c}"></i>`).join("")}</span></a>`;
-    const card = `<article class="day" id="d${k}"><h3>${longDate(k)}</h3>${weekdayHtml(k)}${days[k].map(eventHtml).join("")}</article>`;
-    if (k < today && month === today.slice(0, 7)) past += card; else list += card;
-  }
-  $("grid").innerHTML = grid;
-  $("list").innerHTML = (past ? `<details><summary>${t.past}</summary>${past}</details>` : "") + list;
-
-  const now = new Date();
-  $("pournamis").innerHTML = P.events(now, new Date(+now + 365 * 864e5)).filter((e) => e.kind === "pournami").map((e) => {
-    const stamp = (d) => `${date(P.dayKey(d, city.tz), { weekday: "short", day: "numeric", month: "short", year: "numeric" })}, ${time(d)}`;
-    return `<div class="ev pournami"><b>${t[e.id]}</b><small>${t.range(stamp(e.start), stamp(e.end))}</small></div>`;
-  }).join("");
+  $("people").innerHTML = PEOPLE.map((p) => `<button type="button" data-person="${p.id}" aria-pressed="${p.id === person}">${p[lang]}</button>`).join("");
+  $("city").value = cities[person] || CITIES[0].name;
+  $("warning").hidden = store.ok;
+  document.querySelectorAll("nav button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.view === view));
+  $("calendar").hidden = view !== "calendar";
+  $("progress").hidden = view !== "progress";
+  if (view === "calendar") renderCalendar(); else renderProgress();
 }
 
+// Redraw, then put keyboard focus back on the same control.
+function update(selector) {
+  render();
+  const el = selector && document.querySelector(selector);
+  if (el) el.focus({ preventScroll: true });
+}
+function selectDay(day) { selected = day; month = day.slice(0, 7); }
 function moveMonth(n) {
   const [y, m] = month.split("-").map(Number);
   month = new Date(Date.UTC(y, m - 1 + n, 1)).toISOString().slice(0, 7);
+  const today = todayFor(person);
+  selected = today.startsWith(month) ? today : month + "-01";
   render();
 }
-$("city").innerHTML = CITIES.map((c) => `<option value="${c.id}">${c.name}</option>`).join("");
-$("city").value = city.id;
-$("city").onchange = (e) => {
-  city = findCity(e.target.value);
-  store.set("city", city.id);
-  const url = new URL(location.href);
-  if (url.searchParams.has("city")) { url.searchParams.set("city", city.id); history.replaceState(null, "", url); }
-  render();
-};
-$("lang").onclick = () => { lang = lang === "te" ? "en" : "te"; store.set("lang", lang); render(); };
-$("grid").onclick = (e) => { // open the folded past days before jumping to one
-  const link = e.target.closest("a"), fold = link && $(link.hash.slice(1)).closest("details");
-  if (fold) fold.open = true;
-};
+function toggle(key, day) {
+  const mine = { ...ticks[person] };
+  if (mine[key]) delete mine[key]; else mine[key] = day;
+  ticks = { ...store.load("ticks", ticks), [person]: mine };
+  store.save("ticks", ticks);
+}
+
+$("city").innerHTML = CITIES.map((c) => `<option>${c.name}</option>`).join("");
+$("city").onchange = (e) => { cities = { ...cities, [person]: e.target.value }; store.save("cities", cities); render(); };
+$("lang").onclick = () => { lang = lang === "te" ? "en" : "te"; store.save("lang", lang); render(); };
 $("prev").onclick = () => moveMonth(-1);
 $("next").onclick = () => moveMonth(1);
-document.addEventListener("visibilitychange", () => { if (!document.hidden) render(); });
+document.addEventListener("click", (e) => {
+  const b = e.target.closest("button");
+  if (!b) return;
+  if (b.dataset.person) { person = b.dataset.person; store.save("person", person); update(`[data-person="${person}"]`); }
+  else if (b.dataset.view) { view = b.dataset.view; update(); }
+  else if (b.dataset.year) { year = +b.dataset.year; update(`[data-year="${year}"]`); }
+  else if (b.dataset.key) { toggle(b.dataset.key, b.dataset.day); update(`[data-key="${b.dataset.key}"]`); }
+  else if (b.dataset.day) { selectDay(b.dataset.day); update(`.cell[data-day="${selected}"]`); }
+  else if (b.id === "go-today") { selectDay(todayFor(person)); update(`.cell[data-day="${selected}"]`); }
+});
+// Pick up a new day, or ticks made in another tab.
+function refresh() {
+  ticks = store.load("ticks", ticks);
+  const today = todayFor(person);
+  if (today !== lastToday && selected === lastToday) selectDay(today);
+  lastToday = today;
+  render();
+}
+document.addEventListener("visibilitychange", () => { if (!document.hidden) refresh(); });
+window.addEventListener("storage", refresh);
+
+store.save("person", person);
 render();
 if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js");

@@ -80,29 +80,20 @@
     }
     return new Date(t);
   }
-  function sunrise(key, city) {
-    const r = A.SearchRiseSet("Sun", new A.Observer(city.lat, city.lon, 0), 1, midnight(key, city.tz), 1);
-    return r && r.date;
+
+  // Everything to do between two local dates. `first` and `last` are the local days an item touches;
+  // an item over two days is still one item, so one tick completes it. `key` is the same in every time zone
+  // (weekly visits use the plain date), which is what ticks are saved against.
+  function items(fromKey, toKey, tz) {
+    const out = [];
+    for (let k = fromKey; k <= toKey; k = addDays(k, 1))
+      if (TEMPLE_WEEKDAYS.includes(weekday(k))) out.push({ key: `weekly-${k}`, kind: "weekly", id: String(weekday(k)), first: k, last: k });
+    for (const e of events(midnight(fromKey, tz), midnight(addDays(toKey, 1), tz)))
+      out.push({ ...e, key: `${e.kind}-${e.id}-${e.start.toISOString().slice(0, 10)}`, first: dayKey(e.start, tz), last: dayKey(new Date(+e.end - 1000), tz) });
+    return out.sort((a, b) => (a.first < b.first ? -1 : a.first > b.first ? 1 : 0));
   }
 
-  // One entry for each local day an event touches, so an event over two days is listed on both.
-  function days(fromKey, toKey, city) {
-    const map = {};
-    for (const e of events(midnight(fromKey, city.tz), midnight(addDays(toKey, 1), city.tz))) {
-      const last = dayKey(new Date(+e.end - 1000), city.tz);
-      const first = dayKey(e.start, city.tz);
-      for (let k = first; k <= last; k = addDays(k, 1)) {
-        if (k < fromKey || k > toKey) continue;
-        const rise = sunrise(k, city);
-        (map[k] = map[k] || []).push({
-          event: e, startsToday: k === first, endsToday: k === last,
-          atSunrise: !!rise && rise >= e.start && rise < e.end });
-      }
-    }
-    return map;
-  }
-
-  const api = { events, days, sunrise, dayKey, addDays, weekday, midnight, masaAt, TEMPLE_WEEKDAYS };
+  const api = { events, items, dayKey, addDays, weekday, midnight };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.Panchang = api;
 })(typeof window !== "undefined" ? window : globalThis);
