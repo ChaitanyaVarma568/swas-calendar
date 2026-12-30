@@ -18,7 +18,8 @@ const TEXT = {
     weekly: "Weekly darshan", tithi: "Tithi darshan", nakshatra: "Nakshatra puja", pournami: "Pournami aradhana",
     range: (a, b) => `${a} to ${b}`, doneOn: (d) => `Done on ${d}`, otherDone: (n) => `${n} has done this`,
     empty: "Nothing to do on this day.", notYet: "You can tick these off once the day arrives.",
-    score: (d, m, n) => `${d} done, ${m} missed, ${n} in the year`, showAll: (n) => `Show all ${n} dates`, allDone: "all done",
+    score: (d, m, n) => `${d} done, ${m} missed, ${n} in the year`, showAll: (n) => `Show all ${n} dates`,
+    todo: "To visit", done: "Visited", missed: "Missed", morning: (d) => `Best morning: ${d}`,
     none: "None this year. It falls on 31 December 2028 and then in January 2030.",
     saveFailed: "Your browser is blocking storage, so ticks will be lost when you close this page. Turn off private browsing to keep them.",
     deviceNote: "Ticks are saved in this browser on this device only.",
@@ -34,7 +35,8 @@ const TEXT = {
     weekly: "వార దర్శనం", tithi: "తిథి దర్శనం", nakshatra: "నక్షత్ర పూజ", pournami: "పౌర్ణమి ఆరాధన",
     range: (a, b) => `${a} నుండి ${b} వరకు`, doneOn: (d) => `${d} న పూర్తయింది`, otherDone: (n) => `${n} పూర్తి చేశారు`,
     empty: "ఈ రోజు చేయవలసినవి ఏమీ లేవు.", notYet: "ఆ రోజు వచ్చాక వీటిని టిక్ చేయవచ్చు.",
-    score: (d, m, n) => `${d} పూర్తి, ${m} తప్పినవి, ఏడాదిలో ${n}`, showAll: (n) => `మొత్తం ${n} తేదీలు చూపించు`, allDone: "అన్నీ పూర్తి",
+    score: (d, m, n) => `${d} పూర్తి, ${m} తప్పినవి, ఏడాదిలో ${n}`, showAll: (n) => `మొత్తం ${n} తేదీలు చూపించు`,
+    todo: "వెళ్ళవలసినవి", done: "పూర్తయినవి", missed: "తప్పినవి", morning: (d) => `అనువైన ఉదయం: ${d}`,
     none: "ఈ సంవత్సరం లేదు. 31 డిసెంబర్ 2028న, ఆ తర్వాత జనవరి 2030లో వస్తుంది.",
     saveFailed: "మీ బ్రౌజర్ స్టోరేజ్‌ను అనుమతించడం లేదు, కాబట్టి పేజీ మూసివేస్తే టిక్‌లు పోతాయి. ప్రైవేట్ బ్రౌజింగ్ ఆపివేయండి.",
     deviceNote: "టిక్‌లు ఈ పరికరంలోని ఈ బ్రౌజర్‌లో మాత్రమే సేవ్ అవుతాయి.",
@@ -78,6 +80,9 @@ let view = "calendar";
 const tzOf = (id) => (CITIES.find((c) => c.name === cities[id]) || CITIES[0]).tz;
 const todayFor = (id) => P.dayKey(new Date(), tzOf(id));
 const doneOn = (id, key) => (ticks[id] || {})[key];
+const statusOf = (id, item) => (doneOn(id, item.key) ? "done" : item.last < todayFor(id) ? "missed" : "todo");
+// The one date an item colours: the day it was done, or else the best morning for it.
+const markedDay = (id, item) => doneOn(id, item.key) || item.best;
 let selected = todayFor(person), month = selected.slice(0, 7), lastToday = selected;
 let year = Math.min(Math.max(+selected.slice(0, 4), YEARS[0]), YEARS[YEARS.length - 1]);
 
@@ -113,10 +118,12 @@ function itemName(item) {
 function taskHtml(item, day, inYear) {
   const t = TEXT[lang], done = doneOn(person, item.key), today = todayFor(person);
   const others = PEOPLE.filter((p) => p.id !== person && doneOn(p.id, item.key)).map((p) => t.otherDone(personName(p.id)));
-  const lines = [inYear ? "" : t[item.kind], when(item, inYear), ...others].filter(Boolean).map((x) => `<span>${x}</span>`).join("");
+  const status = statusOf(person, item);
+  const state = { done: `<span class="state">${done && t.doneOn(shortDate(done))}</span>`, missed: `<span class="state missed">${t.missed}</span>`, todo: "" }[status];
+  const lines = [inYear ? "" : t[item.kind], when(item, inYear), item.first !== item.last && !done ? t.morning(shortDate(item.best)) : "", ...others].filter(Boolean).map((x) => `<span>${x}</span>`).join("");
   return `<li><button type="button" class="task" data-key="${item.key}" data-day="${day}" aria-pressed="${!!done}"${day > today && !done ? " disabled" : ""}>
     <span class="box">${PEN}</span>
-    <span class="what"><b>${icon(item.kind)}${itemName(item)}</b>${lines}${done ? `<span class="state">${t.doneOn(shortDate(done))}</span>` : ""}</span></button></li>`;
+    <span class="what"><b>${icon(item.kind)}${itemName(item)}</b>${lines}${state}</span></button></li>`;
 }
 
 function renderCalendar() {
@@ -131,14 +138,17 @@ function renderCalendar() {
   let grid = "";
   for (let i = 0; i < 7; i++) grid += `<div class="wd${i ? "" : " sun"}">${date(P.addDays("2023-01-01", i), { weekday: "short" })}</div>`;
   for (let k = first; k <= last; k = P.addDays(k, 1)) {
-    const list = on(k), allDone = list.length && list.every((x) => doneOn(person, x.key));
-    const cls = ["cell", P.weekday(k) ? "" : "sun", k === today ? "today" : ""].join(" ");
-    const label = [longDate(k), k === today ? t.today : "", ...list.map((x) => `${t[x.kind]}: ${itemName(x)}`), allDone ? t.allDone : ""].filter(Boolean).join(", ");
+    const list = on(k), marked = list.filter((x) => markedDay(person, x) === k), states = marked.map((x) => statusOf(person, x));
+    // Red if anything was missed, blue while something is left, green once everything is done.
+    const status = ["missed", "todo", "done"].find((s) => states.includes(s)) || "";
+    const cls = ["cell", status, k === today ? "today" : ""].join(" ");
+    const label = [longDate(k), k === today ? t.today : "", status && t[status], ...list.map((x) => `${t[x.kind]}: ${itemName(x)}`)].filter(Boolean).join(", ");
     grid += `<button type="button" class="${cls}" data-day="${k}" aria-pressed="${k === selected}" aria-label="${label}"${k === first ? ` style="grid-column-start:${P.weekday(k) + 1}"` : ""}>
-      <b>${+k.slice(8)}</b><span class="marks">${list.map((x) => icon(x.kind, doneOn(person, x.key) ? "done" : "")).join("")}</span>${allDone ? PEN : ""}</button>`;
+      <b>${+k.slice(8)}</b><span class="marks">${list.map((x) => icon(x.kind, marked.includes(x) ? "" : "other")).join("")}</span>${status === "done" ? PEN : ""}</button>`;
   }
   $("grid").innerHTML = grid;
-  $("legend").innerHTML = KINDS.map((k) => `<li>${icon(k)}${t[k]}</li>`).join("");
+  $("colours").innerHTML = ["todo", "done", "missed", "today"].map((s) => `<li><i class="${s}"></i>${t[s]}</li>`).join("");
+  $("symbols").innerHTML = KINDS.map((k) => `<li>${icon(k)}${t[k]}</li>`).join("");
 
   const list = on(selected);
   $("day").innerHTML = `<h2>${selected === today ? t.today + ", " : ""}${longDate(selected)}</h2>` +
@@ -166,7 +176,7 @@ function renderProgress() {
   const fill = (d) => {
     const today = todayFor(person);
     if (d.open) d.querySelector("ul").innerHTML = yearItems(person).filter((x) => x.kind === d.dataset.kind)
-      .map((x) => taskHtml(x, x.first > today ? x.first : x.last < today ? x.last : today, true)).join("");
+      .map((x) => taskHtml(x, x.first > today ? x.first : x.last < today ? x.best : today, true)).join("");
   };
   document.querySelectorAll("#categories details").forEach((d) => { fill(d); d.ontoggle = () => { if (!d.querySelector("li")) fill(d); }; });
 }

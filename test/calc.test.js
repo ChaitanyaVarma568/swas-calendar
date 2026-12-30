@@ -49,6 +49,13 @@ test("a two-day item is one item touching both days, with the same key in anothe
   assert.ok(has(HYD, "2027-01-29", "chitta") && !has(DALLAS, "2027-01-29", "chitta"));
 });
 
+test("the day to visit is the one with the most morning time", () => {
+  const best = (id, first) => P.items("2026-12-01", "2026-12-31", HYD).find((x) => x.id === id && x.first === first).best;
+  assert.equal(best("8", "2026-12-30"), "2026-12-31"); // 12:37 pm to 12:33 pm next day
+  assert.equal(best("mrigashira", "2026-12-23"), "2026-12-23"); // 7:56 am to 4:52 am next day
+  assert.equal(best("krittika", "2026-12-21"), "2026-12-22"); // 1:08 pm to 10:45 am next day
+});
+
 test("local midnight is right across a daylight-saving change", () => {
   assert.equal(P.midnight("2027-03-14", DALLAS).toISOString(), "2027-03-14T06:00:00.000Z");
   assert.equal(P.midnight("2027-03-15", DALLAS).toISOString(), "2027-03-15T05:00:00.000Z");

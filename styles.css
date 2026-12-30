@@ -1,18 +1,20 @@
-/* Modelled on a printed Telugu wall calendar: heavy numerals, red Sundays, and ticks in blue pen. */
+/* Modelled on a printed Telugu wall calendar: heavy numerals, with each date coloured
+   blue (to visit), green (visited) or red (missed). */
 :root {
   color-scheme: light dark;
   --ground: #e9efe9; --sheet: #fff; --ink: #18201b; --soft: #55625a; --rule: #cbd6cd;
-  --leaf: #14532d; --sunday: #c1121f; --turmeric: #ffd24a; --pen: #1d3fbb; --pen-wash: #e6ebfb;
+  --leaf: #14532d; --red: #c1121f; --turmeric: #f0a800; --pen: #15803d; --pen-wash: #ddf2e3;
+  --todo: #1d4ed8; --done: #15803d; --missed: #c1121f; /* fills under white text */
 }
 @media (prefers-color-scheme: dark) {
   :root { --ground: #101813; --sheet: #1a241e; --ink: #edf3ee; --soft: #a5b4aa; --rule: #37453c;
-    --sunday: #ff8a8f; --turmeric: #7a5c00; --pen: #a3b8ff; --pen-wash: #263154; }
+    --red: #ff8a8f; --turmeric: #ffd24a; --pen: #7ddc9a; --pen-wash: #1d3d29; }
 }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 body { margin: 0; background: var(--ground); color: var(--ink); font: 1rem/1.5 "Anek Telugu", system-ui, "Noto Sans Telugu", "Nirmala UI", sans-serif; }
 button, select { font: inherit; color: inherit; min-height: 44px; cursor: pointer; touch-action: manipulation; }
-:focus-visible { outline: 3px solid var(--pen); outline-offset: 2px; }
+:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
 h1, h2, h3, p, ul { margin: 0; padding: 0; }
 h1 { font-size: 1.35rem; font-weight: 800; line-height: 1.2; }
 h2 { font-size: 1.35rem; font-weight: 800; line-height: 1.3; }
@@ -36,25 +38,30 @@ nav [aria-pressed="true"] { color: var(--ink); font-weight: 600; border-color: v
 @media (prefers-color-scheme: dark) { nav [aria-pressed="true"] { border-color: #7fc79a; } }
 
 main { max-width: 992px; margin: auto; padding: 16px 16px max(24px, env(safe-area-inset-bottom)); }
-#warning { background: var(--sheet); border-left: 4px solid var(--sunday); padding: 10px 14px; margin-bottom: 16px; }
+#warning { background: var(--sheet); border-left: 4px solid var(--red); padding: 10px 14px; margin-bottom: 16px; }
 .sheet { background: var(--sheet); margin: 0 -16px; padding: 8px 8px 12px; }
 .monthbar { display: flex; align-items: center; justify-content: space-between; text-align: center; }
 .monthbar button { width: 48px; font-size: 1.75rem; line-height: 1; border: 0; background: none; }
 .monthbar button:disabled { opacity: .3; cursor: default; }
-#grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); border-top: 1px solid var(--rule); }
+#grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 5px; border-top: 1px solid var(--rule); }
 .wd { text-align: center; font-size: .8125rem; color: var(--soft); padding: 5px 0; overflow: hidden; }
-.cell { position: relative; border: 0; border-top: 1px solid var(--rule); background: none; min-height: 58px; padding: 5px 0 4px; display: flex; flex-direction: column; align-items: center; gap: 3px; }
+.cell { position: relative; border: 0; border-radius: 8px; background: none; min-height: 58px; padding: 5px 0 4px; display: flex; flex-direction: column; align-items: center; gap: 3px; }
 .cell b { font-size: 1.375rem; font-weight: 800; line-height: 1.15; }
-.sun { color: var(--sunday); }
-.cell.today { background: var(--turmeric); }
-.cell[aria-pressed="true"] { box-shadow: inset 0 0 0 2px var(--ink); }
-.marks { display: flex; gap: 2px; font-size: 10px; color: var(--soft); }
-.marks .done { color: var(--pen); }
-.cell.today .marks { color: var(--ink); }
-.cell .pen { position: absolute; inset: 3px 0 auto auto; width: 13px; height: 13px; }
+.sun { color: var(--red); }
+.cell.todo { background: var(--todo); color: #fff; }
+.cell.done { background: var(--done); color: #fff; }
+.cell.missed { background: var(--missed); color: #fff; }
+.cell.today { box-shadow: 0 0 0 3px var(--turmeric); }
+.cell[aria-pressed="true"] { outline: 3px solid var(--ink); outline-offset: 1px; z-index: 1; }
+.marks { display: flex; gap: 2px; font-size: 10px; }
+.marks .other { opacity: .5; }
+.cell .pen { position: absolute; inset: 2px 1px auto auto; width: 9px; height: 9px; stroke: #fff; stroke-width: 4; }
 .pen { fill: none; stroke: var(--pen); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
-#legend { list-style: none; display: flex; flex-wrap: wrap; gap: 2px 16px; padding: 12px 8px 0; font-size: .875rem; color: var(--soft); border-top: 1px solid var(--rule); }
-#legend li { display: flex; align-items: center; gap: 6px; }
+.legend { list-style: none; display: flex; flex-wrap: wrap; gap: 2px 16px; padding: 12px 8px 0; font-size: .875rem; color: var(--soft); }
+.legend li { display: flex; align-items: center; gap: 6px; }
+.legend i { width: 16px; height: 16px; border-radius: 4px; }
+.legend .todo { background: var(--todo); } .legend .done { background: var(--done); } .legend .missed { background: var(--missed); }
+.legend .today { box-shadow: inset 0 0 0 3px var(--turmeric); }
 
 #day { padding-top: 20px; }
 .tasks { list-style: none; margin-top: 8px; }
@@ -71,6 +78,7 @@ main { max-width: 992px; margin: auto; padding: 16px 16px max(24px, env(safe-are
 .what .icon, .category h3 .icon { margin-top: -.25em; } /* Anek Telugu sits high in its line */
 .what span { display: block; color: var(--soft); font-size: .9375rem; line-height: 1.4; }
 .what .state { color: var(--pen); font-weight: 600; }
+.what .state.missed { color: var(--red); }
 .empty { color: var(--soft); padding: 12px 0; }
 .link { border: 0; background: none; padding: 0; text-decoration: underline; text-underline-offset: 4px; }
 
@@ -97,5 +105,5 @@ footer { margin-top: 28px; color: var(--soft); font-size: .875rem; display: grid
   .score { grid-template-columns: 7rem minmax(0, 1fr) 17rem; }
   .score span { grid-column: 3; }
 }
-@media (hover: hover) { .cell:hover, .task:enabled:hover { background-color: var(--pen-wash); } .cell.today:hover { background: var(--turmeric); } }
+@media (hover: hover) { .task:enabled:hover { background-color: var(--pen-wash); } .cell:hover { filter: brightness(1.12); } }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }

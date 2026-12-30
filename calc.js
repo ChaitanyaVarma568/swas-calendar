@@ -81,15 +81,28 @@
     return new Date(t);
   }
 
+  // Visits are mostly in the morning, so the day to go is the one where the event covers most of 5 am to noon.
+  function bestMorning(e, first, last, tz) {
+    let best = first, most = -1;
+    for (let k = first; k <= last; k = addDays(k, 1)) {
+      const day = +midnight(k, tz);
+      const cover = Math.max(0, Math.min(+e.end, day + 12 * HOUR) - Math.max(+e.start, day + 5 * HOUR));
+      if (cover > most) { best = k; most = cover; }
+    }
+    return best;
+  }
+
   // Everything to do between two local dates. `first` and `last` are the local days an item touches;
   // an item over two days is still one item, so one tick completes it. `key` is the same in every time zone
-  // (weekly visits use the plain date), which is what ticks are saved against.
+  // (weekly visits use the plain date), which is what ticks are saved against. `best` is the day to visit.
   function items(fromKey, toKey, tz) {
     const out = [];
     for (let k = fromKey; k <= toKey; k = addDays(k, 1))
-      if (TEMPLE_WEEKDAYS.includes(weekday(k))) out.push({ key: `weekly-${k}`, kind: "weekly", id: String(weekday(k)), first: k, last: k });
-    for (const e of events(midnight(fromKey, tz), midnight(addDays(toKey, 1), tz)))
-      out.push({ ...e, key: `${e.kind}-${e.id}-${e.start.toISOString().slice(0, 10)}`, first: dayKey(e.start, tz), last: dayKey(new Date(+e.end - 1000), tz) });
+      if (TEMPLE_WEEKDAYS.includes(weekday(k))) out.push({ key: `weekly-${k}`, kind: "weekly", id: String(weekday(k)), first: k, last: k, best: k });
+    for (const e of events(midnight(fromKey, tz), midnight(addDays(toKey, 1), tz))) {
+      const first = dayKey(e.start, tz), last = dayKey(new Date(+e.end - 1000), tz);
+      out.push({ ...e, key: `${e.kind}-${e.id}-${e.start.toISOString().slice(0, 10)}`, first, last, best: bestMorning(e, first, last, tz) });
+    }
     return out.sort((a, b) => (a.first < b.first ? -1 : a.first > b.first ? 1 : 0));
   }
 
