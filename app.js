@@ -21,8 +21,14 @@ const TEXT = {
     score: (d, m, n) => `${d} done, ${m} missed, ${n} in the year`, showAll: (n) => `Show all ${n} dates`,
     todo: "To visit", done: "Visited", missed: "Missed", morning: (d) => `Best morning: ${d}`,
     none: "None this year. It falls on 31 December 2028 and then in January 2030.",
-    saveFailed: "Your browser is blocking storage, so ticks will be lost when you close this page. Turn off private browsing to keep them.",
-    deviceNote: "Ticks are saved in this browser on this device only.",
+    signIn: "Sign in with Google", signOut: "Sign out", account: (e) => `Signed in as ${e}.`,
+    signedOut: "Sign in to see your dates and tick off your visits. Only Chaitanya and Ajay have access.",
+    loading: "Opening your calendar…", denied: (e) => `${e} doesn't have access. Sign in with the account that was given access.`,
+    offline: "Couldn't reach the saved ticks. Check your internet connection, then reload the page.",
+    signInFailed: "Sign-in didn't finish. Try again, and allow pop-ups if your browser asks.",
+    saveFailed: "A change couldn't be saved. Reload the page and try again.",
+    saved: "Ticks are saved online and shared between Chaitanya and Ajay.",
+    pending: "Some changes haven't been sent yet. They'll go when you're online.",
     timeNote: "Times are calculated from the positions of the Sun and Moon (Lahiri ayanamsa), in the selected city's local time. A printed panchangam can differ by a few hours.",
     5: "Panchami", 6: "Shashti", 8: "Ashtami", 11: "Ekadashi", shukla: "Shukla", bahula: "Bahula",
     krittika: "Krittika", mrigashira: "Mrigashira", chitta: "Chitta", dhanishta: "Dhanishta",
@@ -38,8 +44,14 @@ const TEXT = {
     score: (d, m, n) => `${d} పూర్తి, ${m} తప్పినవి, ఏడాదిలో ${n}`, showAll: (n) => `మొత్తం ${n} తేదీలు చూపించు`,
     todo: "వెళ్ళవలసినవి", done: "పూర్తయినవి", missed: "తప్పినవి", morning: (d) => `అనువైన ఉదయం: ${d}`,
     none: "ఈ సంవత్సరం లేదు. 31 డిసెంబర్ 2028న, ఆ తర్వాత జనవరి 2030లో వస్తుంది.",
-    saveFailed: "మీ బ్రౌజర్ స్టోరేజ్‌ను అనుమతించడం లేదు, కాబట్టి పేజీ మూసివేస్తే టిక్‌లు పోతాయి. ప్రైవేట్ బ్రౌజింగ్ ఆపివేయండి.",
-    deviceNote: "టిక్‌లు ఈ పరికరంలోని ఈ బ్రౌజర్‌లో మాత్రమే సేవ్ అవుతాయి.",
+    signIn: "Googleతో సైన్ ఇన్ చేయండి", signOut: "సైన్ అవుట్", account: (e) => `${e}తో సైన్ ఇన్ అయ్యారు.`,
+    signedOut: "మీ తేదీలు చూడడానికి, టిక్ చేయడానికి సైన్ ఇన్ చేయండి. చైతన్య, అజయ్‌లకు మాత్రమే అనుమతి ఉంది.",
+    loading: "మీ క్యాలెండర్ తెరుచుకుంటోంది…", denied: (e) => `${e}కు అనుమతి లేదు. అనుమతి ఉన్న ఖాతాతో సైన్ ఇన్ చేయండి.`,
+    offline: "సేవ్ చేసిన టిక్‌లు అందలేదు. ఇంటర్నెట్ కనెక్షన్ చూసి, పేజీని మళ్ళీ తెరవండి.",
+    signInFailed: "సైన్ ఇన్ పూర్తి కాలేదు. మళ్ళీ ప్రయత్నించండి. బ్రౌజర్ అడిగితే పాప్-అప్‌లను అనుమతించండి.",
+    saveFailed: "ఒక మార్పు సేవ్ కాలేదు. పేజీని మళ్ళీ తెరిచి ప్రయత్నించండి.",
+    saved: "టిక్‌లు ఆన్‌లైన్‌లో సేవ్ అవుతాయి. చైతన్య, అజయ్ ఇద్దరికీ కనిపిస్తాయి.",
+    pending: "కొన్ని మార్పులు ఇంకా పంపబడలేదు. ఇంటర్నెట్ వచ్చాక పంపబడతాయి.",
     timeNote: "సమయాలు సూర్యచంద్రుల స్థానాల ఆధారంగా (లాహిరి అయనాంశ) లెక్కించి, ఎంచుకున్న నగర స్థానిక సమయంలో చూపబడ్డాయి. ముద్రిత పంచాంగంతో కొన్ని గంటల తేడా ఉండవచ్చు.",
     5: "పంచమి", 6: "షష్ఠి", 8: "అష్టమి", 11: "ఏకాదశి", shukla: "శుక్ల", bahula: "బహుళ",
     krittika: "కృత్తిక", mrigashira: "మృగశిర", chitta: "చిత్త", dhanishta: "ధనిష్ఠ",
@@ -58,22 +70,22 @@ const SHAPES = {
 const icon = (kind, cls = "") => `<svg class="icon ${cls}" viewBox="0 0 20 20" aria-hidden="true"><path d="${SHAPES[kind]}"/></svg>`;
 const PEN = `<svg class="pen" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13c2 2 3 4 4.500 6C11 13 15 7 21 3"/></svg>`;
 
-// All saved data goes through here, so a shared database can replace it later.
+// Only the language is kept per device. Ticks and cities are shared through cloud.js.
 const store = {
-  ok: true,
   load(name, fallback) {
     try { return JSON.parse(localStorage.getItem("swas-" + name)) || fallback; } catch { return fallback; }
   },
   save(name, value) {
-    try { localStorage.setItem("swas-" + name, JSON.stringify(value)); this.ok = true; } catch { this.ok = false; }
+    try { localStorage.setItem("swas-" + name, JSON.stringify(value)); } catch { /* storage is blocked */ }
   },
 };
 
 const P = window.Panchang, $ = (id) => document.getElementById(id);
-const asked = new URLSearchParams(location.search).get("person");
-let person = PEOPLE.some((p) => p.id === asked) ? asked : store.load("person", PEOPLE[0].id);
-let cities = store.load("cities", {});
-let ticks = store.load("ticks", {}); // { person: { itemKey: "YYYY-MM-DD" it was done } }
+let cloud = null; // the cloud.js module, once it has loaded
+let session = { state: "loading", email: "", pending: false, problem: "" };
+let person = PEOPLE[0].id;
+let cities = {}; // { person: city name }
+let ticks = {}; // { person: { itemKey: "YYYY-MM-DD" it was done } }
 let lang = store.load("lang", "en");
 let view = "calendar";
 
@@ -86,14 +98,14 @@ const markedDay = (id, item) => doneOn(id, item.key) || item.best;
 let selected = todayFor(person), month = selected.slice(0, 7), lastToday = selected;
 let year = Math.min(Math.max(+selected.slice(0, 4), YEARS[0]), YEARS[YEARS.length - 1]);
 
-// Everything before tracking began counts as visited, for both people. Runs once per browser, so it can be unticked.
+// What the shared database starts with, used once per person: the ticks made in this browser before there
+// was a database, or else everything before tracking began, marked as visited.
 const TRACKING_FROM = "2026-12-30";
-if (!store.load("history-filled", false)) {
+function starting(id) {
+  const city = store.load("cities", {})[id] || CITIES[0].name;
+  if (store.load("history-filled", false)) return { city, done: store.load("ticks", {})[id] || {} };
   const past = P.items(FIRST_MONTH + "-01", TRACKING_FROM, "Asia/Kolkata").filter((x) => x.best < TRACKING_FROM);
-  const visited = Object.fromEntries(past.map((x) => [x.key, x.best]));
-  ticks = Object.fromEntries(PEOPLE.map((p) => [p.id, { ...visited, ...ticks[p.id] }]));
-  store.save("ticks", ticks);
-  store.save("history-filled", true);
+  return { city, done: Object.fromEntries(past.map((x) => [x.key, x.best])) };
 }
 
 const cache = {};
@@ -203,7 +215,17 @@ function render() {
   $("next").setAttribute("aria-label", t.next);
   $("people").innerHTML = PEOPLE.map((p) => `<button type="button" data-person="${p.id}" aria-pressed="${p.id === person}">${p[lang]}</button>`).join("");
   $("city").value = cities[person] || CITIES[0].name;
-  $("warning").hidden = store.ok;
+  const { state, email, pending, problem } = session, ready = state === "ready";
+  $("warning").hidden = !problem;
+  $("warning").textContent = problem && t[problem];
+  document.querySelectorAll("[data-ready]").forEach((el) => (el.hidden = !ready));
+  $("gate").hidden = ready;
+  $("gate-text").textContent = ready ? "" : state === "denied" ? t.denied(email) : t[state];
+  $("sign-in").hidden = state !== "signedOut" && state !== "denied";
+  $("account").textContent = t.account(email);
+  $("sync").textContent = pending ? t.pending : t.saved;
+  $("sign-out").disabled = pending; // signing out would lose changes that are still waiting
+  if (!ready) { $("calendar").hidden = $("progress").hidden = true; return; }
   document.querySelectorAll("nav button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.view === view));
   $("calendar").hidden = view !== "calendar";
   $("progress").hidden = view !== "progress";
@@ -224,39 +246,69 @@ function moveMonth(n) {
   selected = today.startsWith(month) ? today : month + "-01";
   render();
 }
+const setSession = (change) => { session = { ...session, ...change }; render(); };
+const saveFailed = () => setSession({ problem: "saveFailed" });
+// Shows the change at once; the database then confirms it, or saveFailed says it was refused.
 function toggle(key, day) {
-  const mine = { ...ticks[person] };
-  if (mine[key]) delete mine[key]; else mine[key] = day;
-  ticks = { ...store.load("ticks", ticks), [person]: mine };
-  store.save("ticks", ticks);
+  const mine = { ...ticks[person] }, value = mine[key] ? null : day;
+  if (value) mine[key] = value; else delete mine[key];
+  ticks = { ...ticks, [person]: mine };
+  cloud.saveTick(person, key, value).catch(saveFailed);
+}
+function signIn() {
+  setSession({ problem: "" });
+  cloud.signIn().catch((e) => { if (e.code !== "auth/cancelled-popup-request") setSession({ problem: "signInFailed" }); });
+}
+// New data from the database, made on this device or another. Keeps keyboard focus where it was.
+function onData({ docs, me, email, pending }) {
+  ticks = Object.fromEntries(PEOPLE.map((p) => [p.id, docs[p.id].done || {}]));
+  cities = Object.fromEntries(PEOPLE.map((p) => [p.id, docs[p.id].city]));
+  if (session.state !== "ready") {
+    person = me;
+    lastToday = todayFor(me);
+    selectDay(lastToday);
+  }
+  session = { ...session, state: "ready", email, pending };
+  const [name, value] = Object.entries(document.activeElement.dataset)[0] || [];
+  update(name && `button[data-${name}="${value}"]`);
 }
 
 $("city").innerHTML = CITIES.map((c) => `<option>${c.name}</option>`).join("");
-$("city").onchange = (e) => { cities = { ...cities, [person]: e.target.value }; store.save("cities", cities); render(); };
+$("city").onchange = (e) => {
+  cities = { ...cities, [person]: e.target.value };
+  cloud.saveCity(person, e.target.value).catch(saveFailed);
+  render();
+};
+$("sign-in").onclick = signIn;
+$("sign-out").onclick = () => cloud.signOut();
 $("lang").onclick = () => { lang = lang === "te" ? "en" : "te"; store.save("lang", lang); render(); };
 $("prev").onclick = () => moveMonth(-1);
 $("next").onclick = () => moveMonth(1);
 document.addEventListener("click", (e) => {
   const b = e.target.closest("button");
   if (!b) return;
-  if (b.dataset.person) { person = b.dataset.person; store.save("person", person); update(`[data-person="${person}"]`); }
+  if (b.dataset.person) { person = b.dataset.person; update(`[data-person="${person}"]`); }
   else if (b.dataset.view) { view = b.dataset.view; update(); }
   else if (b.dataset.year) { year = +b.dataset.year; update(`[data-year="${year}"]`); }
   else if (b.dataset.key) { toggle(b.dataset.key, b.dataset.day); update(`[data-key="${b.dataset.key}"]`); }
   else if (b.dataset.day) { selectDay(b.dataset.day); update(`.cell[data-day="${selected}"]`); }
   else if (b.id === "go-today") { selectDay(todayFor(person)); update(`.cell[data-day="${selected}"]`); }
 });
-// Pick up a new day, or ticks made in another tab.
-function refresh() {
-  ticks = store.load("ticks", ticks);
+// Pick up a new day when the page is opened again.
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) return;
   const today = todayFor(person);
   if (today !== lastToday && selected === lastToday) selectDay(today);
   lastToday = today;
   render();
-}
-document.addEventListener("visibilitychange", () => { if (!document.hidden) refresh(); });
-window.addEventListener("storage", refresh);
+});
 
-store.save("person", person);
 render();
+import("./cloud.js").then((module) => {
+  cloud = module;
+  cloud.connect({
+    people: PEOPLE.map((p) => p.id), starting, onData, onError: saveFailed,
+    onState: (state, email = "") => setSession({ state, email }),
+  });
+}).catch(() => setSession({ state: "offline" }));
 if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js");

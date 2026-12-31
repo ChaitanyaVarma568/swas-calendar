@@ -22,17 +22,22 @@
     <div class="brand"><img src="icon.svg?v=3" alt="" width="40" height="40"><h1 data-t="title"></h1></div>
     <button id="lang" type="button"></button>
   </div>
-  <div class="bar">
+  <div class="bar" data-ready hidden>
     <div id="people" class="people" role="group" data-label="person"></div>
     <label class="city"><span class="sr" data-t="city"></span><select id="city"></select></label>
   </div>
 </header>
-<nav data-label="views">
+<nav data-label="views" data-ready hidden>
   <button type="button" data-view="calendar" data-t="calendar"></button>
   <button type="button" data-view="progress" data-t="progress"></button>
 </nav>
 <main>
-  <p id="warning" role="alert" hidden data-t="saveFailed"></p>
+  <p id="warning" role="alert" hidden></p>
+  <section id="gate">
+    <img src="icon.svg?v=3" alt="" width="112" height="112">
+    <p id="gate-text" role="status"></p>
+    <button id="sign-in" type="button" data-t="signIn" hidden></button>
+  </section>
   <div id="calendar" class="view">
     <section class="sheet">
       <div class="monthbar">
@@ -50,8 +55,9 @@
     <div id="years" class="years" role="group" data-label="year"></div>
     <div id="categories"></div>
   </div>
-  <footer>
-    <p data-t="deviceNote"></p>
+  <footer data-ready hidden>
+    <p id="sync" role="status"></p>
+    <p><span id="account"></span> <button id="sign-out" type="button" class="link" data-t="signOut"></button></p>
     <p data-t="timeNote"></p>
   </footer>
 </main>

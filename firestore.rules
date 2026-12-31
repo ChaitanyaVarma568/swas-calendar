@@ -1,0 +1,25 @@
+rules_version = '2';
+// Paste into Firebase console > Firestore Database > Rules, with the two real addresses in place of the
+// examples. This repository is public, so keep the real addresses out of this file.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // The person a signed-in account belongs to, or '' for everyone else.
+    function who() {
+      return request.auth != null && request.auth.token.email_verified == true
+        ? {
+            'chaitanya@example.com': 'chaitanya',
+            'ajay@example.com': 'ajay'
+          }.get(request.auth.token.email.lower(), '')
+        : '';
+    }
+    // Both people can see and change both lists. Nobody can delete a list.
+    match /ticks/{person} {
+      allow read: if who() != '';
+      allow create, update: if who() != '' && person in ['chaitanya', 'ajay'];
+    }
+    // Lets the app find out which person has signed in.
+    match /me/{person} {
+      allow get: if who() == person;
+    }
+  }
+}

@@ -9,9 +9,10 @@ A calendar and tracker for Chaitanya and Ajay, December 2026 to December 2029, i
 
 Each person has their own city, local times and ticks. An item that runs over two days shows on both, and one tick completes it.
 
-- Open `index.html` in a browser. There is nothing to install or build.
-- `?person=ajay` opens the page as Ajay.
-- Ticks are saved in the browser, on that device only.
+- To run it on a computer: `python -m http.server 4173 --bind 127.0.0.1`, then open http://localhost:4173. There is nothing to install or build.
+- Sign-in is with Google. Ticks and cities are kept in Firebase Firestore (`cloud.js`) and shared between both people.
+- Who has access is set by the rules in the Firebase console. `firestore.rules` is the template, with example addresses.
+- Ticks made without a signal are kept on the device and sent later.
 - People, cities, years and wording are in `app.js`. What gets listed is at the top of `calc.js`.
 - Tests: `node --test`
 
