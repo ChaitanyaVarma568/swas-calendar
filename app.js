@@ -60,9 +60,9 @@ const TEXT = {
   },
 };
 
-// Temple tower, crescent, star, full moon.
+// Diya, crescent, star, full moon.
 const SHAPES = {
-  weekly: "M10 1l2 3h-1v2h3l1 4h1l2 8H2l2-8h1l1-4h3V4H8z",
+  weekly: "M10 0c2.500 3 3.200 4.700 3.200 6.300a3.200 3.200 0 0 1-6.400 0C6.800 4.700 7.500 3 10 0zM.5 11h19c-.5 5-4 8-9.500 8S1 16 .5 11z",
   tithi: "M13 1a9 9 0 1 0 6 13A8 8 0 0 1 13 1z",
   nakshatra: "M10 0l3 7 7 .6-5.400 4.800L16.200 20 10 16l-6.200 4 1.600-7.600L0 7.600 7 7z",
   pournami: "M10 1a9 9 0 1 0 0 18 9 9 0 0 0 0-18z",
