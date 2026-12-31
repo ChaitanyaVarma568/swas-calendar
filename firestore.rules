@@ -12,10 +12,10 @@ service cloud.firestore {
           }.get(request.auth.token.email.lower(), '')
         : '';
     }
-    // Both people can see and change both lists. Nobody can delete a list.
+    // Both people can see both lists, but each can change only their own. Nobody can delete a list.
     match /ticks/{person} {
       allow read: if who() != '';
-      allow create, update: if who() != '' && person in ['chaitanya', 'ajay'];
+      allow create, update: if who() == person;
     }
     // Lets the app find out which person has signed in.
     match /me/{person} {

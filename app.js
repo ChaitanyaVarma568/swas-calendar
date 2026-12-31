@@ -27,7 +27,8 @@ const TEXT = {
     offline: "Couldn't reach the saved ticks. Check your internet connection, then reload the page.",
     signInFailed: "Sign-in didn't finish. Try again, and allow pop-ups if your browser asks.",
     saveFailed: "A change couldn't be saved. Reload the page and try again.",
-    saved: "Ticks are saved online and shared between Chaitanya and Ajay.",
+    viewOnly: (n) => `You're viewing ${n}'s list. Only ${n} can change it.`,
+    saved: "Ticks are saved online. Chaitanya and Ajay can see each other's.",
     pending: "Some changes haven't been sent yet. They'll go when you're online.",
     timeNote: "Times are calculated from the positions of the Sun and Moon (Lahiri ayanamsa), in the selected city's local time. A printed panchangam can differ by a few hours.",
     5: "Panchami", 6: "Shashti", 8: "Ashtami", 11: "Ekadashi", shukla: "Shukla", bahula: "Bahula",
@@ -50,6 +51,7 @@ const TEXT = {
     offline: "సేవ్ చేసిన టిక్‌లు అందలేదు. ఇంటర్నెట్ కనెక్షన్ చూసి, పేజీని మళ్ళీ తెరవండి.",
     signInFailed: "సైన్ ఇన్ పూర్తి కాలేదు. మళ్ళీ ప్రయత్నించండి. బ్రౌజర్ అడిగితే పాప్-అప్‌లను అనుమతించండి.",
     saveFailed: "ఒక మార్పు సేవ్ కాలేదు. పేజీని మళ్ళీ తెరిచి ప్రయత్నించండి.",
+    viewOnly: (n) => `మీరు చూస్తున్నది ${n} జాబితా. దీన్ని ${n} మాత్రమే మార్చగలరు.`,
     saved: "టిక్‌లు ఆన్‌లైన్‌లో సేవ్ అవుతాయి. చైతన్య, అజయ్ ఇద్దరికీ కనిపిస్తాయి.",
     pending: "కొన్ని మార్పులు ఇంకా పంపబడలేదు. ఇంటర్నెట్ వచ్చాక పంపబడతాయి.",
     timeNote: "సమయాలు సూర్యచంద్రుల స్థానాల ఆధారంగా (లాహిరి అయనాంశ) లెక్కించి, ఎంచుకున్న నగర స్థానిక సమయంలో చూపబడ్డాయి. ముద్రిత పంచాంగంతో కొన్ని గంటల తేడా ఉండవచ్చు.",
@@ -82,7 +84,8 @@ const store = {
 
 const P = window.Panchang, $ = (id) => document.getElementById(id);
 let cloud = null; // the cloud.js module, once it has loaded
-let session = { state: "loading", email: "", pending: false, problem: "" };
+let session = { state: "loading", me: "", email: "", // me: the person who is signed in; `person` is whose list is showing
+ pending: false, problem: "" };
 let person = PEOPLE[0].id;
 let cities = {}; // { person: city name }
 let ticks = {}; // { person: { itemKey: "YYYY-MM-DD" it was done } }
@@ -102,10 +105,12 @@ let year = Math.min(Math.max(+selected.slice(0, 4), YEARS[0]), YEARS[YEARS.lengt
 // was a database, or else everything before tracking began, marked as visited.
 const TRACKING_FROM = "2026-12-30";
 function starting(id) {
-  const city = store.load("cities", {})[id] || CITIES[0].name;
-  if (store.load("history-filled", false)) return { city, done: store.load("ticks", {})[id] || {} };
+  if (!store.load("history-filled", false)) return history();
+  return { city: store.load("cities", {})[id] || CITIES[0].name, done: store.load("ticks", {})[id] || {} };
+}
+function history() {
   const past = P.items(FIRST_MONTH + "-01", TRACKING_FROM, "Asia/Kolkata").filter((x) => x.best < TRACKING_FROM);
-  return { city, done: Object.fromEntries(past.map((x) => [x.key, x.best])) };
+  return { city: CITIES[0].name, done: Object.fromEntries(past.map((x) => [x.key, x.best])) };
 }
 
 const cache = {};
@@ -143,7 +148,7 @@ function taskHtml(item, day, inYear) {
   const status = statusOf(person, item);
   const state = { done: `<span class="state">${done && t.doneOn(shortDate(done))}</span>`, missed: `<span class="state missed">${t.missed}</span>`, todo: "" }[status];
   const lines = [inYear ? "" : t[item.kind], when(item, inYear), item.first !== item.last && !done ? t.morning(shortDate(item.best)) : "", ...others].filter(Boolean).map((x) => `<span>${x}</span>`).join("");
-  return `<li><button type="button" class="task" data-key="${item.key}" data-day="${day}" aria-pressed="${!!done}"${day > today && !done ? " disabled" : ""}>
+  return `<li><button type="button" class="task" data-key="${item.key}" data-day="${day}" aria-pressed="${!!done}"${person !== session.me || (day > today && !done) ? " disabled" : ""}>
     <span class="box">${PEN}</span>
     <span class="what"><b>${icon(item.kind)}${itemName(item)}</b>${lines}${state}</span></button></li>`;
 }
@@ -175,7 +180,7 @@ function renderCalendar() {
   const list = on(selected);
   $("day").innerHTML = `<h2>${selected === today ? t.today + ", " : ""}${longDate(selected)}</h2>` +
     (list.length ? `<ul class="tasks">${list.map((x) => taskHtml(x, selected)).join("")}</ul>` : `<p class="empty">${t.empty}</p>`) +
-    (list.length && selected > today ? `<p class="empty">${t.notYet}</p>` : "") +
+    (list.length && selected > today && person === session.me ? `<p class="empty">${t.notYet}</p>` : "") +
     (selected !== today ? `<button type="button" class="link" id="go-today">${t.goToday}</button>` : "");
 }
 
@@ -215,7 +220,10 @@ function render() {
   $("next").setAttribute("aria-label", t.next);
   $("people").innerHTML = PEOPLE.map((p) => `<button type="button" data-person="${p.id}" aria-pressed="${p.id === person}">${p[lang]}</button>`).join("");
   $("city").value = cities[person] || CITIES[0].name;
-  const { state, email, pending, problem } = session, ready = state === "ready";
+  const { state, me, email, pending, problem } = session, ready = state === "ready";
+  $("city").disabled = person !== me;
+  $("view-only").hidden = !ready || person === me;
+  $("view-only").textContent = t.viewOnly(personName(person));
   $("warning").hidden = !problem;
   $("warning").textContent = problem && t[problem];
   document.querySelectorAll("[data-ready]").forEach((el) => (el.hidden = !ready));
@@ -261,14 +269,15 @@ function signIn() {
 }
 // New data from the database, made on this device or another. Keeps keyboard focus where it was.
 function onData({ docs, me, email, pending }) {
-  ticks = Object.fromEntries(PEOPLE.map((p) => [p.id, docs[p.id].done || {}]));
-  cities = Object.fromEntries(PEOPLE.map((p) => [p.id, docs[p.id].city]));
+  const lists = PEOPLE.map((p) => [p.id, docs[p.id] || history()]); // someone who hasn't signed in yet has no document
+  ticks = Object.fromEntries(lists.map(([id, list]) => [id, list.done || {}]));
+  cities = Object.fromEntries(lists.map(([id, list]) => [id, list.city]));
   if (session.state !== "ready") {
     person = me;
     lastToday = todayFor(me);
     selectDay(lastToday);
   }
-  session = { ...session, state: "ready", email, pending };
+  session = { ...session, state: "ready", me, email, pending };
   const [name, value] = Object.entries(document.activeElement.dataset)[0] || [];
   update(name && `button[data-${name}="${value}"]`);
 }

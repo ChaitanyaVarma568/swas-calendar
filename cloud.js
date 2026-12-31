@@ -38,7 +38,8 @@ async function whoAmI(people) {
 
 /* people: the person ids. starting(id): the first document for someone who has none yet.
    onState("signedOut" | "loading" | "denied" | "offline", email)
-   onData({ docs, me, email, pending }) on every change, from this device or another. */
+   onData({ docs, me, email, pending }) on every change, from this device or another. The other person has
+   no document until they first sign in. */
 export function connect({ people, starting, onState, onData, onError }) {
   let stop = () => {};
   onAuthStateChanged(auth, async (user) => {
@@ -56,10 +57,9 @@ export function connect({ people, starting, onState, onData, onError }) {
     }
     stop = onSnapshot(collection(db, "ticks"), { includeMetadataChanges: true }, (snap) => {
       const docs = Object.fromEntries(snap.docs.map((d) => [d.id, d.data()]));
-      const missing = people.filter((p) => !docs[p]);
-      if (!missing.length) return onData({ docs, me, email, pending: snap.metadata.hasPendingWrites });
+      if (docs[me]) return onData({ docs, me, email, pending: snap.metadata.hasPendingWrites });
       if (snap.metadata.fromCache) return onState("offline", email);
-      missing.forEach((p) => setDoc(doc(db, "ticks", p), starting(p), { merge: true }).catch(onError));
+      setDoc(doc(db, "ticks", me), starting(me), { merge: true }).catch(onError);
     }, (e) => {
       if (denied(e)) remember(null);
       onState(denied(e) ? "denied" : "offline", email);
