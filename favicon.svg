@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <!-- The logo with fewer, bolder shapes, for browser tabs -->
+  <circle cx="16" cy="16" r="16" fill="#f7c548"/>
+  <g fill="#1b7f43">
+    <path d="M15 3h2v4h-2z"/>
+    <path d="M9 13a7 7 0 0 1 14 0z"/>
+    <path d="M9 15h14v4H9z"/>
+    <path d="M6 21h20v7h-6v-1a4 4 0 0 0-8 0v1H6z"/>
+  </g>
+</svg>
