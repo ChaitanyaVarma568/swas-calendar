@@ -1,1 +1,12 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192"><rect width="192" height="192" fill="#dff1e4"/><circle cx="96" cy="96" r="50" fill="#f0a800"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192">
+  <rect width="192" height="192" fill="#dff1e4"/>
+  <!-- Full moon behind a temple gopuram -->
+  <circle cx="96" cy="88" r="58" fill="#f7c548"/>
+  <g fill="#1b7f43">
+    <path d="M96 40l5 9a6 6 0 0 1-2 8v5h-6v-5a6 6 0 0 1-2-8z"/>
+    <path d="M76 78a20 18 0 0 1 40 0z"/>
+    <path d="M73 83h46l4 17H69z"/>
+    <path d="M65 105h62l4 17H61z"/>
+    <path d="M57 127h78l5 29h-32v-11a12 12 0 0 0-24 0v11H52z"/>
+  </g>
+</svg>

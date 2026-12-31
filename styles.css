@@ -20,6 +20,8 @@ h3 { font-size: 1.125rem; font-weight: 800; line-height: 1.3; }
 
 header { background: var(--leaf); padding: max(8px, env(safe-area-inset-top)) max(16px, calc(50% - 480px)) 12px; display: grid; gap: 8px; }
 .bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.brand { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.brand img { flex: none; margin: -4px 0 -4px -6px; }
 #lang { background: none; border: 0; padding: 0 4px; text-decoration: underline; text-underline-offset: 4px; }
 .people { display: flex; background: #c9e4d1; border-radius: 10px; padding: 3px; }
 .people button { border: 0; background: none; padding: 0 14px; border-radius: 8px; }
