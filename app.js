@@ -28,7 +28,6 @@ const TEXT = {
     signInFailed: "Sign-in didn't finish. Try again, and allow pop-ups if your browser asks.",
     saveFailed: "A change couldn't be saved. Reload the page and try again.",
     viewOnly: (n) => `You're viewing ${n}'s list. Only ${n} can change it.`,
-    saved: "Ticks are saved online. Chaitanya and Ajay can see each other's.",
     pending: "Some changes haven't been sent yet. They'll go when you're online.",
     timeNote: "Times are calculated from the positions of the Sun and Moon (Lahiri ayanamsa), in the selected city's local time. A printed panchangam can differ by a few hours.",
     5: "Panchami", 6: "Shashti", 8: "Ashtami", 11: "Ekadashi", shukla: "Shukla", bahula: "Bahula",
@@ -52,7 +51,6 @@ const TEXT = {
     signInFailed: "సైన్ ఇన్ పూర్తి కాలేదు. మళ్ళీ ప్రయత్నించండి. బ్రౌజర్ అడిగితే పాప్-అప్‌లను అనుమతించండి.",
     saveFailed: "ఒక మార్పు సేవ్ కాలేదు. పేజీని మళ్ళీ తెరిచి ప్రయత్నించండి.",
     viewOnly: (n) => `మీరు చూస్తున్నది ${n} జాబితా. దీన్ని ${n} మాత్రమే మార్చగలరు.`,
-    saved: "టిక్‌లు ఆన్‌లైన్‌లో సేవ్ అవుతాయి. చైతన్య, అజయ్ ఇద్దరికీ కనిపిస్తాయి.",
     pending: "కొన్ని మార్పులు ఇంకా పంపబడలేదు. ఇంటర్నెట్ వచ్చాక పంపబడతాయి.",
     timeNote: "సమయాలు సూర్యచంద్రుల స్థానాల ఆధారంగా (లాహిరి అయనాంశ) లెక్కించి, ఎంచుకున్న నగర స్థానిక సమయంలో చూపబడ్డాయి. ముద్రిత పంచాంగంతో కొన్ని గంటల తేడా ఉండవచ్చు.",
     5: "పంచమి", 6: "షష్ఠి", 8: "అష్టమి", 11: "ఏకాదశి", shukla: "శుక్ల", bahula: "బహుళ",
@@ -231,7 +229,7 @@ function render() {
   $("gate-text").textContent = ready ? "" : state === "denied" ? t.denied(email) : t[state];
   $("sign-in").hidden = state !== "signedOut" && state !== "denied";
   $("account").textContent = t.account(email);
-  $("sync").textContent = pending ? t.pending : t.saved;
+  $("sync").textContent = pending ? t.pending : "";
   $("sign-out").disabled = pending; // signing out would lose changes that are still waiting
   if (!ready) { $("calendar").hidden = $("progress").hidden = true; return; }
   document.querySelectorAll("nav button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.view === view));
