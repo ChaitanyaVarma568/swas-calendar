@@ -151,31 +151,50 @@ function taskHtml(item, day, inYear) {
     <span class="what"><b>${icon(item.kind)}${itemName(item)}</b>${lines}${state}</span></button></li>`;
 }
 
-function renderCalendar() {
-  const t = TEXT[lang], today = todayFor(person);
-  const first = month + "-01", last = P.addDays(P.addDays(first, 31).slice(0, 7) + "-01", -1);
-  const items = itemsFor(first, last, tzOf(person));
-  const on = (day) => items.filter((x) => x.first <= day && x.last >= day).sort((a, b) => KINDS.indexOf(a.kind) - KINDS.indexOf(b.kind));
+const monthRange = (m) => [m + "-01", P.addDays(P.addDays(m + "-01", 31).slice(0, 7) + "-01", -1)];
+const itemsOn = (day) => itemsFor(...monthRange(day.slice(0, 7)), tzOf(person)).filter((x) => x.first <= day && x.last >= day)
+  .sort((a, b) => KINDS.indexOf(a.kind) - KINDS.indexOf(b.kind));
 
-  $("month").textContent = date(first, { month: "long", year: "numeric" });
-  $("prev").disabled = month <= FIRST_MONTH;
-  $("next").disabled = month >= LAST_MONTH;
+function monthHtml(m, chosen) {
+  const t = TEXT[lang], today = todayFor(person), [first, last] = monthRange(m), on = itemsOn;
   let grid = "";
-  for (let i = 0; i < 7; i++) grid += `<div class="wd${i ? "" : " sun"}">${date(P.addDays("2023-01-01", i), { weekday: "short" })}</div>`;
   for (let k = first; k <= last; k = P.addDays(k, 1)) {
     const list = on(k), marked = list.filter((x) => markedDay(person, x) === k), states = marked.map((x) => statusOf(person, x));
     // Red if anything was missed, blue while something is left, green once everything is done.
     const status = ["missed", "todo", "done"].find((s) => states.includes(s)) || "";
     const cls = ["cell", status, k === today ? "today" : ""].join(" ");
     const label = [longDate(k), k === today ? t.today : "", status && t[status], ...list.map((x) => `${t[x.kind]}: ${itemName(x)}`)].filter(Boolean).join(", ");
-    grid += `<button type="button" class="${cls}" data-day="${k}" aria-pressed="${k === selected}" aria-label="${label}"${k === first ? ` style="grid-column-start:${P.weekday(k) + 1}"` : ""}>
+    grid += `<button type="button" class="${cls}" data-day="${k}" aria-pressed="${k === chosen}" aria-label="${label}"${k === first ? ` style="grid-column-start:${P.weekday(k) + 1}"` : ""}>
       <b>${+k.slice(8)}</b><span class="marks">${list.map((x) => icon(x.kind, marked.includes(x) ? "" : "other")).join("")}</span>${status === "done" ? PEN : ""}</button>`;
   }
-  $("grid").innerHTML = grid;
+  return grid;
+}
+
+// The months either side sit beside the current one, ready to be dragged in. Working out a new month takes
+// a moment, so that waits until any slide has finished, unless a drag needs it now.
+let sidesTimer = 0;
+function renderSides(now) {
+  clearTimeout(sidesTimer);
+  for (const [id, n] of [["before", -1], ["after", 1]]) {
+    const m = addMonths(month, n), exists = m >= FIRST_MONTH && m <= LAST_MONTH;
+    const ready = now || cache[monthRange(m).join("") + tzOf(person)];
+    $(id).innerHTML = exists && ready ? monthHtml(m, landingDay(m)) : "";
+    if (exists && !ready) sidesTimer = setTimeout(() => renderSides(true), 450);
+  }
+}
+
+function renderCalendar() {
+  const t = TEXT[lang], today = todayFor(person);
+  $("month").textContent = date(month + "-01", { month: "long", year: "numeric" });
+  $("prev").disabled = month <= FIRST_MONTH;
+  $("next").disabled = month >= LAST_MONTH;
+  $("weekdays").innerHTML = Array.from({ length: 7 }, (_, i) => `<div class="wd${i ? "" : " sun"}">${date(P.addDays("2023-01-01", i), { weekday: "short" })}</div>`).join("");
+  $("grid").innerHTML = monthHtml(month, selected);
+  renderSides();
   $("colours").innerHTML = ["todo", "done", "missed", "today"].map((s) => `<li><i class="${s}"></i>${t[s]}</li>`).join("");
   $("symbols").innerHTML = KINDS.map((k) => `<li>${icon(k)}${t[k]}</li>`).join("");
 
-  const list = on(selected);
+  const list = itemsOn(selected);
   $("day").innerHTML = `<h2>${selected === today ? t.today + ", " : ""}${longDate(selected)}</h2>` +
     (list.length ? `<ul class="tasks">${list.map((x) => taskHtml(x, selected)).join("")}</ul>` : `<p class="empty">${t.empty}</p>`) +
     (list.length && selected > today && person === session.me ? `<p class="empty">${t.notYet}</p>` : "") +
@@ -245,11 +264,20 @@ function update(selector) {
   if (el) el.focus({ preventScroll: true });
 }
 function selectDay(day) { selected = day; month = day.slice(0, 7); }
-function moveMonth(n) {
-  const [y, m] = month.split("-").map(Number);
-  month = new Date(Date.UTC(y, m - 1 + n, 1)).toISOString().slice(0, 7);
+function addMonths(from, n) {
+  const [y, m] = from.split("-").map(Number);
+  return new Date(Date.UTC(y, m - 1 + n, 1)).toISOString().slice(0, 7);
+}
+// The day chosen on arriving at a month: the one left chosen there before, or today, or the 1st.
+let left = {};
+function landingDay(m) {
   const today = todayFor(person);
-  selected = today.startsWith(month) ? today : month + "-01";
+  return left[m] || (today.startsWith(m) ? today : m + "-01");
+}
+function moveMonth(n) {
+  left[month] = selected;
+  month = addMonths(month, n);
+  selected = landingDay(month);
   render();
 }
 const setSession = (change) => { session = { ...session, ...change }; render(); };
@@ -289,26 +317,37 @@ $("city").onchange = (e) => {
 $("sign-in").onclick = signIn;
 $("sign-out").onclick = () => cloud.signOut();
 $("lang").onclick = () => { lang = lang === "te" ? "en" : "te"; store.save("lang", lang); render(); };
-$("prev").onclick = () => moveMonth(-1);
-$("next").onclick = () => moveMonth(1);
+$("prev").onclick = () => slideMonth(-1);
+$("next").onclick = () => slideMonth(1);
 
 // Drag the month sideways to change it. Up and down still scrolls the page.
-const sheet = document.querySelector(".sheet");
+const sheet = document.querySelector(".sheet"), track = $("track");
 let drag = null, dragged = false;
-function slide(from) {
-  $("grid").style.transform = "";
-  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-  $("grid").animate([{ transform: `translateX(${from}px)` }, { transform: "none" }], { duration: 220, easing: "ease-out" });
+const offset = () => new DOMMatrix(getComputedStyle(track).transform).m41; // where the months are now, even mid-slide
+const place = (x) => { track.style.transform = x ? `translateX(${x}px)` : ""; };
+const stopSlide = () => [track, $("months")].forEach((el) => el.getAnimations().forEach((a) => a.cancel()));
+function glide(el, frames) {
+  if (!matchMedia("(prefers-reduced-motion: reduce)").matches) el.animate(frames, { duration: 380, easing: "cubic-bezier(.2, .8, .3, 1)" });
+}
+// Changes the month by n (0 to settle back) and glides from wherever the months were. The month being left
+// becomes a neighbour in the same place on screen, so nothing jumps.
+function slideMonth(n) {
+  const from = offset(), height = $("months").offsetHeight;
+  stopSlide();
+  place(0);
+  if (n) moveMonth(n);
+  const start = from + n * $("after").offsetLeft, newHeight = $("months").offsetHeight;
+  if (start) glide(track, [{ transform: `translateX(${start}px)` }, { transform: "translateX(0)" }]);
+  if (newHeight !== height) glide($("months"), [{ height: height + "px" }, { height: newHeight + "px" }]);
 }
 function endDrag(e) {
   if (!drag || e.pointerId !== drag.id) return;
-  const { moving, x } = drag, dx = e.clientX - x, n = dx < 0 ? 1 : -1;
+  const { moving, dx, speed, time } = drag, n = dx < 0 ? 1 : -1;
   drag = null;
   if (!moving) return;
-  const blocked = $(n > 0 ? "next" : "prev").disabled;
-  if (e.type === "pointercancel" || blocked || Math.abs(dx) < 50) return slide(blocked ? dx / 4 : dx);
-  moveMonth(n);
-  slide(dx + n * sheet.clientWidth); // the new month follows on from where the old one was let go
+  const flick = Math.abs(speed) > .3 && Math.sign(speed) === Math.sign(dx) && e.timeStamp - time < 80;
+  const go = e.type === "pointerup" && !$(n > 0 ? "next" : "prev").disabled && (flick || Math.abs(dx) > sheet.clientWidth / 3);
+  slideMonth(go ? n : 0);
 }
 sheet.addEventListener("pointerdown", (e) => {
   dragged = false;
@@ -316,15 +355,22 @@ sheet.addEventListener("pointerdown", (e) => {
 });
 sheet.addEventListener("pointermove", (e) => {
   if (!drag || e.pointerId !== drag.id) return;
-  const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
   if (!drag.moving) {
-    if (Math.hypot(dx, dy) < 10) return;
-    if (Math.abs(dy) > Math.abs(dx)) { drag = null; return; }
-    drag.moving = dragged = true;
+    const x = e.clientX - drag.x, y = e.clientY - drag.y;
+    if (Math.hypot(x, y) < 8) return;
+    if (Math.abs(y) > Math.abs(x)) { drag = null; return; }
+    const from = offset(); // not 0 if the last slide was caught before it finished
+    stopSlide();
+    renderSides(true);
+    dragged = true;
+    drag = { id: e.pointerId, moving: true, x: e.clientX - from, dx: from, speed: 0, time: e.timeStamp };
     sheet.setPointerCapture(e.pointerId);
   }
-  const blocked = $(dx < 0 ? "next" : "prev").disabled;
-  $("grid").style.transform = `translateX(${blocked ? dx / 4 : dx}px)`;
+  const dx = e.clientX - drag.x, ms = e.timeStamp - drag.time;
+  if (ms > 0) drag.speed = .6 * (dx - drag.dx) / ms + .4 * drag.speed; // pixels per ms, smoothed
+  drag.dx = dx;
+  drag.time = e.timeStamp;
+  place($(dx < 0 ? "next" : "prev").disabled ? dx / 4 : dx);
 });
 sheet.addEventListener("pointerup", endDrag);
 sheet.addEventListener("pointercancel", endDrag);
@@ -345,6 +391,7 @@ document.addEventListener("click", (e) => {
 document.addEventListener("visibilitychange", () => {
   if (document.hidden) return;
   const today = todayFor(person);
+  if (today !== lastToday) left = {};
   if (today !== lastToday && selected === lastToday) selectDay(today);
   lastToday = today;
   render();

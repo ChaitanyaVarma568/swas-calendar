@@ -46,7 +46,14 @@
         <h2 id="month" aria-live="polite"></h2>
         <button id="next" type="button">›</button>
       </div>
-      <div id="grid"></div>
+      <div id="weekdays" class="week"></div>
+      <div id="months">
+        <div id="track">
+          <div id="before" class="week side" inert></div>
+          <div id="grid" class="week"></div>
+          <div id="after" class="week side" inert></div>
+        </div>
+      </div>
       <ul id="colours" class="legend"></ul>
       <ul id="symbols" class="legend"></ul>
     </section>
