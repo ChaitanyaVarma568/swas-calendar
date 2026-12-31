@@ -41,7 +41,7 @@ main { max-width: 992px; margin: auto; padding: 16px 16px max(24px, env(safe-are
 #gate p { max-width: 34ch; }
 #gate img { border-radius: 24px; }
 #sign-in { border: 0; border-radius: 10px; background: var(--pen); color: #fff; font-weight: 600; padding: 0 24px; min-height: 48px; }
-.sheet { background: var(--sheet); margin: 0 -16px; padding: 8px 8px 12px; }
+.sheet { background: var(--sheet); margin: 0 -16px; padding: 8px 8px 12px; overflow: hidden; touch-action: pan-y pinch-zoom; user-select: none; -webkit-user-select: none; }
 .monthbar { display: flex; align-items: center; justify-content: space-between; text-align: center; }
 .monthbar button { width: 48px; font-size: 1.75rem; line-height: 1; border: 0; background: none; }
 .monthbar button:disabled { opacity: .3; cursor: default; }

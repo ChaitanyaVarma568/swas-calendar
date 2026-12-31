@@ -293,6 +293,46 @@ $("sign-out").onclick = () => cloud.signOut();
 $("lang").onclick = () => { lang = lang === "te" ? "en" : "te"; store.save("lang", lang); render(); };
 $("prev").onclick = () => moveMonth(-1);
 $("next").onclick = () => moveMonth(1);
+
+// Drag the month sideways to change it. Up and down still scrolls the page.
+const sheet = document.querySelector(".sheet");
+let drag = null, dragged = false;
+function slide(from) {
+  $("grid").style.transform = "";
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  $("grid").animate([{ transform: `translateX(${from}px)` }, { transform: "none" }], { duration: 220, easing: "ease-out" });
+}
+function endDrag(e) {
+  if (!drag || e.pointerId !== drag.id) return;
+  const { moving, x } = drag, dx = e.clientX - x, n = dx < 0 ? 1 : -1;
+  drag = null;
+  if (!moving) return;
+  const blocked = $(n > 0 ? "next" : "prev").disabled;
+  if (e.type === "pointercancel" || blocked || Math.abs(dx) < 50) return slide(blocked ? dx / 4 : dx);
+  moveMonth(n);
+  slide(dx + n * sheet.clientWidth); // the new month follows on from where the old one was let go
+}
+sheet.addEventListener("pointerdown", (e) => {
+  dragged = false;
+  if (e.isPrimary && e.button === 0) drag = { id: e.pointerId, x: e.clientX, y: e.clientY, moving: false };
+});
+sheet.addEventListener("pointermove", (e) => {
+  if (!drag || e.pointerId !== drag.id) return;
+  const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+  if (!drag.moving) {
+    if (Math.hypot(dx, dy) < 10) return;
+    if (Math.abs(dy) > Math.abs(dx)) { drag = null; return; }
+    drag.moving = dragged = true;
+    sheet.setPointerCapture(e.pointerId);
+  }
+  const blocked = $(dx < 0 ? "next" : "prev").disabled;
+  $("grid").style.transform = `translateX(${blocked ? dx / 4 : dx}px)`;
+});
+sheet.addEventListener("pointerup", endDrag);
+sheet.addEventListener("pointercancel", endDrag);
+// Letting go over a date must not select it. Keyboard presses have detail 0 and are never blocked.
+sheet.addEventListener("click", (e) => { if (dragged && e.detail) e.stopPropagation(); dragged = false; }, true);
+
 document.addEventListener("click", (e) => {
   const b = e.target.closest("button");
   if (!b) return;
